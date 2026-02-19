@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Interview Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:ital,wght@0,400;1,400&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --border: #1e1e2e;
+    --accent: #7fffb2;
+    --accent2: #ff6b6b;
+    --text: #e8e8f0;
+    --muted: #6b6b80;
+    --font-head: 'Syne', sans-serif;
+    --font-mono: 'DM Mono', monospace;
+  }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-head);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 48px 24px;
+    position: relative;
+  }
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 60% 40% at 80% 10%, rgba(127,255,178,0.05) 0%, transparent 60%),
+      radial-gradient(ellipse 50% 30% at 10% 80%, rgba(255,107,107,0.04) 0%, transparent 60%);
+    pointer-events: none;
+  }
+  header {
+    width: 100%;
+    max-width: 680px;
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin-bottom: 48px;
+  }
+  header h1 { font-size: 1rem; font-weight: 800; letter-spacing: 0.15em; text-transform: uppercase; color: var(--accent); }
+  header span { font-family: var(--font-mono); font-size: 0.7rem; color: var(--muted); }
+
+  .main { width: 100%; max-width: 680px; display: flex; flex-direction: column; gap: 16px; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 32px;
+    display: none;
+    animation: fadeUp 0.25s ease;
+  }
+  .card.active { display: block; }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Start */
+  #screen-start { text-align: center; padding: 64px 32px; }
+  #screen-start h2 { font-size: 2.6rem; font-weight: 800; line-height: 1.1; margin-bottom: 16px; }
+  #screen-start p { color: var(--muted); font-family: var(--font-mono); font-size: 0.82rem; margin-bottom: 40px; line-height: 1.7; }
+
+  /* Conversation */
+  .label { font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+
+  .q-counter {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--muted);
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .q-counter span { color: var(--accent); font-weight: bold; }
+
+  #current-question {
+    font-size: 1.35rem;
+    font-weight: 700;
+    line-height: 1.45;
+    margin-bottom: 28px;
+  }
+
+  /* History */
+  .history-item {
+    border-top: 1px solid var(--border);
+    padding: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    line-height: 1.6;
+    color: var(--muted);
+  }
+  .history-item .hist-q { color: var(--text); margin-bottom: 6px; font-size: 0.8rem; }
+  .history-item .hist-a { color: var(--muted); }
+
+  /* Recorder */
+  .recorder {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 16px;
+  }
+  .record-btn {
+    width: 48px; height: 48px;
+    border-radius: 50%;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    flex-shrink: 0;
+    background: var(--accent);
+    color: #000;
+  }
+  .record-btn:hover { transform: scale(1.06); }
+  .record-btn.recording {
+    background: var(--accent2);
+    animation: pulse 1.2s ease-in-out infinite;
+    color: #fff;
+  }
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(255,107,107,0.4); }
+    50% { box-shadow: 0 0 0 10px rgba(255,107,107,0); }
+  }
+  .record-btn svg { width: 20px; height: 20px; }
+  .recorder-info { flex: 1; min-width: 0; }
+  .recorder-status { font-family: var(--font-mono); font-size: 0.72rem; color: var(--muted); margin-bottom: 4px; }
+  .recorder-status.active { color: var(--accent2); }
+  #transcript-preview {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--text);
+    line-height: 1.5;
+    max-height: 72px;
+    overflow-y: auto;
+    opacity: 0.7;
+  }
+
+  /* Buttons */
+  .btn {
+    font-family: var(--font-head);
+    font-size: 0.82rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    padding: 11px 24px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-transform: uppercase;
+  }
+  .btn:disabled { opacity: 0.3; cursor: not-allowed; transform: none !important; }
+  .btn-primary { background: var(--accent); color: #000; }
+  .btn-primary:not(:disabled):hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(127,255,178,0.2); }
+  .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+  .btn-ghost:not(:disabled):hover { color: var(--text); border-color: var(--muted); }
+  .btn-danger { background: transparent; color: var(--accent2); border: 1px solid rgba(255,107,107,0.3); }
+  .btn-danger:hover { background: rgba(255,107,107,0.08); }
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
+
+  /* Loading */
+  .loading { display: flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); }
+  .spinner { width: 16px; height: 16px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Feedback */
+  #feedback-content { font-family: var(--font-mono); font-size: 0.85rem; line-height: 1.85; white-space: pre-wrap; }
+  #feedback-content strong { color: var(--accent); }
+
+  .error-msg { color: var(--accent2); font-family: var(--font-mono); font-size: 0.75rem; margin-top: 10px; }
+
+  textarea {
+    width: 100%;
+    padding: 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    line-height: 1.6;
+    resize: vertical;
+    min-height: 100px;
+    outline: none;
+    margin-bottom: 16px;
+  }
+  textarea:focus { border-color: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Interview Lab</h1>
+  <span>/ story mode</span>
+</header>
+
+<main class="main">
+
+  <!-- START -->
+  <div class="card active" id="screen-start">
+    <h2>Tell me<br><span style="color:var(--accent)">your story.</span></h2>
+    <p>Start by describing a project.<br>Then I'll dig deeper with follow-up questions.<br>End whenever you're ready for feedback.</p>
+    <button class="btn btn-primary" id="start-btn" onclick="startSession()">Begin</button>
+    <div id="start-error" class="error-msg"></div>
+  </div>
+
+  <!-- INTERVIEW -->
+  <div class="card" id="screen-interview">
+    <div class="q-counter">Question <span id="q-num">1</span></div>
+    <div id="current-question"></div>
+
+    <div class="recorder" id="recorder-ui">
+      <button class="record-btn" id="record-btn" onclick="toggleRecord()">
+        <svg viewBox="0 0 24 24" fill="currentColor" id="icon-mic"><path d="M12 1a4 4 0 0 1 4 4v6a4 4 0 0 1-8 0V5a4 4 0 0 1 4-4zm6.5 9a.5.5 0 0 1 1 0 7.5 7.5 0 0 1-7 7.48V20h2.5a.5.5 0 0 1 0 1h-6a.5.5 0 0 1 0-1H11v-2.52A7.5 7.5 0 0 1 4.5 10a.5.5 0 0 1 1 0 6.5 6.5 0 0 0 13 0z"/></svg>
+        <svg viewBox="0 0 24 24" fill="currentColor" id="icon-stop" style="display:none"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+      </button>
+      <div class="recorder-info">
+        <div class="recorder-status" id="recorder-status">Click to answer</div>
+        <div id="transcript-preview">Your answer will appear here...</div>
+      </div>
+    </div>
+
+    <textarea id="text-fallback" style="display:none" placeholder="Type your answer here..."></textarea>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" id="next-btn" onclick="submitAnswer()" disabled>Next Question →</button>
+      <button class="btn btn-danger" onclick="endSession()">End &amp; Get Feedback</button>
+    </div>
+    <div id="interview-error" class="error-msg"></div>
+
+    <!-- Past exchanges -->
+    <div id="history-list"></div>
+  </div>
+
+  <!-- LOADING -->
+  <div class="card" id="screen-loading">
+    <div class="loading"><div class="spinner"></div><span id="loading-msg">Thinking of a follow-up...</span></div>
+  </div>
+
+  <!-- FEEDBACK -->
+  <div class="card" id="screen-feedback">
+    <div class="label">Session Feedback</div>
+    <div id="feedback-content"></div>
+    <div class="btn-row" style="margin-top:28px">
+      <button class="btn btn-primary" onclick="resetSession()">Start Over</button>
+    </div>
+  </div>
+
+</main>
+
+<script>
+  // State
+  let history = []; // [{role: 'assistant'|'user', content: string}]
+  let transcript = '';
+  let isRecording = false;
+  let recognition = null;
+  let hasSpeech = false;
+  let questionCount = 0;
+
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (SpeechRecognition) {
+    hasSpeech = true;
+    recognition = new SpeechRecognition();
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.lang = 'en-US';
+
+    recognition.onresult = (e) => {
+      let interim = '', final = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const t = e.results[i][0].transcript;
+        e.results[i].isFinal ? (final += t) : (interim += t);
+      }
+      transcript += final;
+      document.getElementById('transcript-preview').textContent = (transcript + interim).trim() || 'Listening...';
+      if (transcript.trim()) document.getElementById('next-btn').disabled = false;
+    };
+
+    recognition.onerror = (e) => { if (e.error !== 'no-speech') stopRecording(); };
+    recognition.onend = () => { if (isRecording) recognition.start(); };
+  }
+
+  function show(id) {
+    document.querySelectorAll('.card').forEach(c => c.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+
+  async function startSession() {
+    const btn = document.getElementById('start-btn');
+    btn.textContent = 'Loading...'; btn.disabled = true;
+    try {
+      const res = await fetch('/api/opening');
+      const data = await res.json();
+      history = [];
+      questionCount = 1;
+      setQuestion(data.prompt);
+      resetRecorder();
+      document.getElementById('history-list').innerHTML = '';
+      if (!hasSpeech) showTextFallback();
+      else showSpeechUI();
+      show('screen-interview');
+    } catch (e) {
+      document.getElementById('start-error').textContent = 'Failed to start. Check server.';
+    } finally {
+      btn.textContent = 'Begin'; btn.disabled = false;
+    }
+  }
+
+  function setQuestion(q) {
+    document.getElementById('current-question').textContent = q;
+    document.getElementById('q-num').textContent = questionCount;
+    history.push({ role: 'assistant', content: q });
+  }
+
+  async function submitAnswer() {
+    const answer = hasSpeech
+      ? transcript.trim()
+      : document.getElementById('text-fallback').value.trim();
+
+    if (!answer) {
+      document.getElementById('interview-error').textContent = 'Please give an answer first.';
+      return;
+    }
+    if (isRecording) stopRecording();
+    document.getElementById('interview-error').textContent = '';
+
+    // Save to history
+    history.push({ role: 'user', content: answer });
+
+    // Add to visible history
+    const currentQ = history[history.length - 2].content;
+    addHistoryItem(currentQ, answer);
+
+    // Get follow-up
+    document.getElementById('loading-msg').textContent = 'Thinking of a follow-up...';
+    show('screen-loading');
+
+    try {
+      const res = await fetch('/api/followup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ history })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+
+      questionCount++;
+      resetRecorder();
+      setQuestion(data.question);
+      show('screen-interview');
+      document.getElementById('screen-interview').scrollIntoView({ behavior: 'smooth' });
+    } catch (e) {
+      show('screen-interview');
+      document.getElementById('interview-error').textContent = 'Error getting follow-up. Try again.';
+    }
+  }
+
+  async function endSession() {
+    if (history.length < 2) { resetSession(); return; }
+    if (isRecording) stopRecording();
+
+    // If they recorded something, save it first
+    const pendingAnswer = hasSpeech
+      ? transcript.trim()
+      : document.getElementById('text-fallback').value.trim();
+    if (pendingAnswer) history.push({ role: 'user', content: pendingAnswer });
+
+    document.getElementById('loading-msg').textContent = 'Generating feedback...';
+    show('screen-loading');
+
+    try {
+      const res = await fetch('/api/feedback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ history })
+      });
+      const data = await res.json();
+      const formatted = data.feedback.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+      document.getElementById('feedback-content').innerHTML = formatted;
+      show('screen-feedback');
+    } catch (e) {
+      show('screen-interview');
+      document.getElementById('interview-error').textContent = 'Error getting feedback. Try again.';
+    }
+  }
+
+  function addHistoryItem(q, a) {
+    const div = document.createElement('div');
+    div.className = 'history-item';
+    div.innerHTML = `<div class="hist-q">${escHtml(q)}</div><div class="hist-a">${escHtml(a)}</div>`;
+    document.getElementById('history-list').prepend(div);
+  }
+
+  function escHtml(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  function toggleRecord() { isRecording ? stopRecording() : startRecording(); }
+
+  function startRecording() {
+    transcript = '';
+    isRecording = true;
+    recognition.start();
+    document.getElementById('record-btn').classList.add('recording');
+    document.getElementById('icon-mic').style.display = 'none';
+    document.getElementById('icon-stop').style.display = 'block';
+    const s = document.getElementById('recorder-status');
+    s.textContent = 'Recording...'; s.className = 'recorder-status active';
+  }
+
+  function stopRecording() {
+    isRecording = false;
+    recognition.stop();
+    document.getElementById('record-btn').classList.remove('recording');
+    document.getElementById('icon-mic').style.display = 'block';
+    document.getElementById('icon-stop').style.display = 'none';
+    const s = document.getElementById('recorder-status');
+    s.textContent = transcript ? 'Done. Submit or re-record.' : 'Click to answer';
+    s.className = 'recorder-status';
+  }
+
+  function resetRecorder() {
+    transcript = '';
+    if (isRecording) stopRecording();
+    document.getElementById('transcript-preview').textContent = 'Your answer will appear here...';
+    document.getElementById('next-btn').disabled = true;
+    if (hasSpeech) {
+      const s = document.getElementById('recorder-status');
+      s.textContent = 'Click to answer'; s.className = 'recorder-status';
+    } else {
+      document.getElementById('text-fallback').value = '';
+    }
+  }
+
+  function showTextFallback() {
+    document.getElementById('recorder-ui').style.display = 'none';
+    document.getElementById('text-fallback').style.display = 'block';
+    document.getElementById('text-fallback').oninput = () => {
+      document.getElementById('next-btn').disabled = !document.getElementById('text-fallback').value.trim();
+    };
+  }
+
+  function showSpeechUI() {
+    document.getElementById('recorder-ui').style.display = 'flex';
+    document.getElementById('text-fallback').style.display = 'none';
+  }
+
+  function resetSession() { show('screen-start'); history = []; questionCount = 0; }
+</script>
+</body>
+</html>
